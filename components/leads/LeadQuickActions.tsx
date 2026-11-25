@@ -23,7 +23,7 @@ import { Button } from "@/components/ui/Button";
 import { Field, Select, Textarea, Input } from "@/components/ui/Input";
 import { useLeadMutations } from "@/hooks/useLeads";
 import { useAssignableUsers } from "@/hooks/useUsers";
-import { useFieldOptions } from "@/hooks/useDynamicFields";
+import { LEAD_STATUSES } from "@/constants";
 import { useAuth } from "@/hooks/useAuth";
 import { getErrorMessage } from "@/services/api/client";
 import { alreadyAssignedMessage, alreadyAssignedMessageFromError } from "@/lib/alreadyAssigned";
@@ -84,7 +84,10 @@ export function LeadQuickActions({ lead, locked = false }: { lead: Lead; locked?
   const { canAction } = useAuth();
   const { update, bulkAssign } = useLeadMutations();
   const { users } = useAssignableUsers();
-  const statuses = useFieldOptions("lead_status");
+  const statuses =
+    lead.leadStatus && !(LEAD_STATUSES as readonly string[]).includes(lead.leadStatus)
+      ? [lead.leadStatus, ...LEAD_STATUSES]
+      : LEAD_STATUSES;
 
   const [status, setStatus] = useState(lead.leadStatus);
   const [comment, setComment] = useState("");

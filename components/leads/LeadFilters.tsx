@@ -3,6 +3,7 @@
 import { SlidersHorizontal, X } from "lucide-react";
 import { Select } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
+import { LEAD_STATUSES } from "@/constants";
 import { useFieldOptions } from "@/hooks/useDynamicFields";
 import { useAssignableUsers } from "@/hooks/useUsers";
 import { useAuth } from "@/hooks/useAuth";
@@ -26,7 +27,7 @@ export function LeadFilters({
   filterOptions?: DealClosedFilterOptions;
 }) {
   const sources = useFieldOptions("source");
-  const statuses = useFieldOptions("lead_status");
+  const statuses = LEAD_STATUSES;
   const priorities = useFieldOptions("lead_priority");
   const projectTypes = useFieldOptions("project_type");
   const configurations = useFieldOptions("configuration");

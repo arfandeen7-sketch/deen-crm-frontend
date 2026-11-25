@@ -8,7 +8,7 @@ import { Modal, ConfirmModal } from "@/components/ui/Modal";
 import { Field, Select } from "@/components/ui/Input";
 import { useLeadMutations } from "@/hooks/useLeads";
 import { useAssignableUsers } from "@/hooks/useUsers";
-import { useFieldOptions } from "@/hooks/useDynamicFields";
+import { LEAD_STATUSES } from "@/constants";
 import { useAuth } from "@/hooks/useAuth";
 import { getErrorMessage } from "@/services/api/client";
 import { MassUpdateModal } from "@/components/leads/MassUpdateModal";
@@ -25,7 +25,7 @@ export function BulkActions({
 }) {
   const { bulkAssign, bulkStatus, bulkDelete } = useLeadMutations();
   const { users } = useAssignableUsers();
-  const statuses = useFieldOptions("lead_status");
+  const statuses = LEAD_STATUSES;
   const { canAction } = useAuth();
   const canAssign = canAction("leads", "all_leads", "bulk_assign");
   const canBulkStatus = canAction("leads", "all_leads", "bulk_status");

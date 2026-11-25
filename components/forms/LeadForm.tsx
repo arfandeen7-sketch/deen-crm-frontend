@@ -14,7 +14,7 @@ import { useLeadCustomFields } from "@/hooks/useCustomFields";
 import { useAssignableUsers } from "@/hooks/useUsers";
 import { useAuth } from "@/hooks/useAuth";
 import { useBrokerOptions } from "@/hooks/useBrokers";
-import { SERVICE_TYPES } from "@/constants";
+import { LEAD_STATUSES, SERVICE_TYPES } from "@/constants";
 import { toDatetimeLocal } from "@/lib/utils";
 import { getEffectiveServiceType } from "@/lib/leadServiceType";
 import type { Client, Lead, Tenant } from "@/types";
@@ -37,7 +37,10 @@ export function LeadForm({
   const isPFLead = initial?.ingestionSource === "property_finder";
 
   const sources = useFieldOptions("source");
-  const statuses = useFieldOptions("lead_status");
+  const statuses =
+    initial?.leadStatus && !(LEAD_STATUSES as readonly string[]).includes(initial.leadStatus)
+      ? [initial.leadStatus, ...LEAD_STATUSES]
+      : LEAD_STATUSES;
   const priorities = useFieldOptions("lead_priority");
   const projects = useFieldOptions("project_name");
   const configurations = useFieldOptions("configuration");

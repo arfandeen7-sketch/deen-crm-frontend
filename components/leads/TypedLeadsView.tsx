@@ -27,7 +27,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { leadsService } from "@/services/leads/leads.service";
 import { getErrorMessage } from "@/services/api/client";
 import { downloadBlob, formatDate, formatDateTime, displayValue, isEmptyDisplayValue } from "@/lib/utils";
-import { DEFAULT_PAGE_SIZE } from "@/constants";
+import { DEFAULT_PAGE_SIZE, LEAD_STATUSES } from "@/constants";
 import { TYPED_LEAD_LIST_FIELDS, typedLeadListKey } from "@/lib/leadReturn";
 import { usePersistedListState } from "@/hooks/usePersistedListState";
 import { useLeadDetailHref, useLeadEditHref } from "@/hooks/useLeadReturn";
@@ -69,7 +69,7 @@ export function TypedLeadsView({ category, enableBulk = false }: Props) {
   const { remove } = useLeadMutations();
   const { users } = useAssignableUsers();
   const sources = useFieldOptions("source");
-  const statuses = useFieldOptions("lead_status");
+  const statuses = LEAD_STATUSES;
   const rows = data?.data ?? [];
   const { selected, toggleRow, toggleAll, lockAssigned, clear } = useLeadSelection(rows.map((row) => row.id));
 

@@ -25,22 +25,50 @@ export const ROLE_BADGE_CLASSES: Record<UserRole, string> = {
   sales_executive: "bg-emerald-100 text-emerald-700",
 };
 
-// Lead status -> badge color (matches seeded lead_status values).
+/** Fixed CRM pipeline. Lead status is not a dynamic field. */
+export const LEAD_STATUSES = [
+  "Fresh",
+  "Contact Attempted",
+  "Connected",
+  "Qualified Prospect",
+  "Requirement Confirmed",
+  "Opportunities Shared",
+  "Meeting Scheduled",
+  "Viewing Scheduled",
+  "Negotiation in Progress",
+  "Offer Submitted",
+  "Booking in Progress",
+  "Deal Secured",
+  "Deal Closed",
+  "Future Opportunity",
+  "Unresponsive",
+  "Lost / Not Proceeding",
+] as const;
+
+// Lead status -> badge color.
 export const LEAD_STATUS_COLORS: Record<string, string> = {
   Fresh: "bg-sky-100 text-sky-700",
-  Interested: "bg-emerald-100 text-emerald-700",
-  "Existing Client": "bg-indigo-100 text-indigo-700",
-  Cold: "bg-slate-100 text-slate-600",
-  "Not Interested": "bg-rose-100 text-rose-700",
-  "No Answer Msg Dropped": "bg-amber-100 text-amber-700",
-  "Not Receiving Calls": "bg-orange-100 text-orange-700",
+  "Contact Attempted": "bg-slate-100 text-slate-600",
+  Connected: "bg-blue-100 text-blue-700",
+  "Qualified Prospect": "bg-emerald-100 text-emerald-700",
+  "Requirement Confirmed": "bg-indigo-100 text-indigo-700",
+  "Opportunities Shared": "bg-violet-100 text-violet-700",
+  "Meeting Scheduled": "bg-amber-100 text-amber-700",
+  "Viewing Scheduled": "bg-orange-100 text-orange-700",
+  "Negotiation in Progress": "bg-amber-100 text-amber-800",
+  "Offer Submitted": "bg-sky-100 text-sky-800",
+  "Booking in Progress": "bg-indigo-100 text-indigo-800",
+  "Deal Secured": "bg-emerald-100 text-emerald-800",
   "Deal Closed": "bg-teal-100 text-teal-800",
+  "Future Opportunity": "bg-slate-100 text-slate-700",
+  Unresponsive: "bg-orange-100 text-orange-700",
+  "Lost / Not Proceeding": "bg-rose-100 text-rose-700",
 };
 
 // Statuses considered a "conversion" for KPI/performance calculations.
 export const CONVERTED_LEAD_STATUSES = ["Interested", "Existing Client"];
 
-/** Exact lead_status value that records a sale (must match Dynamic Fields). */
+/** Exact lead_status value that records a sale (must be one of LEAD_STATUSES). */
 export const DEAL_CLOSED_STATUS = "Deal Closed";
 
 // Funnel stage order used for the (approximate, snapshot-based) Lead Funnel
@@ -158,7 +186,6 @@ export const MODULE_ACCESS_KEYS = MODULE_ACCESS_OPTIONS.map((m) => m.key);
 // Categories managed in the Dynamic Fields screen.
 // `slug` is the URL segment; `category` is the backend dynamic_fields.category value.
 export const MANAGED_DYNAMIC_CATEGORIES = [
-  { slug: "lead-status", category: "lead_status", label: "Lead Status" },
   { slug: "lead-priority", category: "lead_priority", label: "Lead Priority" },
   { slug: "lead-source", category: "source", label: "Lead Source" },
   { slug: "projects", category: "project_name", label: "Project Names" },

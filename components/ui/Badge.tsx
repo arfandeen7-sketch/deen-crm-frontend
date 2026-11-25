@@ -30,7 +30,7 @@ export function Badge({
 
 export function StatusBadge({ status }: { status?: string | null }) {
   if (!status) return <span className="text-slate-400">—</span>;
-  return <Badge className={LEAD_STATUS_COLORS[status]}>{status}</Badge>;
+  return <Badge className={LEAD_STATUS_COLORS[status] ?? "bg-slate-100 text-slate-600"}>{status}</Badge>;
 }
 
 export function PriorityBadge({ priority }: { priority?: string | null }) {

@@ -88,7 +88,6 @@ export type DynamicFieldCategory =
   | "location"
   | "handover_year"
   | "lead_priority"
-  | "lead_status"
   | "department"
   | "designation"
   | "bank_name";

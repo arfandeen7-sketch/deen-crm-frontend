@@ -7,6 +7,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { Field, Select, Input, Textarea } from "@/components/ui/Input";
 import { useLeadMutations } from "@/hooks/useLeads";
+import { LEAD_STATUSES } from "@/constants";
 import { useFieldOptions } from "@/hooks/useDynamicFields";
 import { useBrokerOptions } from "@/hooks/useBrokers";
 import { useAuth } from "@/hooks/useAuth";
@@ -15,7 +16,7 @@ import { getErrorMessage } from "@/services/api/client";
 // ── Field definitions ─────────────────────────────────────────────────────────
 // Each entry describes how to label, validate and render the value input.
 
-type FieldKind = "dynamic" | "brokers" | "date" | "text" | "email" | "textarea";
+type FieldKind = "dynamic" | "status" | "brokers" | "date" | "text" | "email" | "textarea";
 
 interface FieldDef {
   key: string;
@@ -46,7 +47,7 @@ const MASS_UPDATE_FIELDS: FieldDef[] = [
   { key: "price",          label: "Price",           kind: "text",     nullable: true },
   { key: "propertySize",   label: "Size",            kind: "text",     nullable: true },
   { key: "comments",       label: "Comments",        kind: "textarea", nullable: true },
-  { key: "leadStatus",     label: "Status",          kind: "dynamic",  category: "lead_status" },
+  { key: "leadStatus",     label: "Status",          kind: "status" },
   { key: "leadPriority",   label: "Priority",        kind: "dynamic",  category: "lead_priority", nullable: true },
   { key: "brokerId",       label: "Broker",          kind: "brokers",  nullable: true },
   { key: "followUpDate",   label: "Follow-up Date",  kind: "date",     nullable: true },
@@ -76,6 +77,17 @@ function ValueInput({
 }) {
   const dynamicOptions = useFieldOptions_safe(fieldDef.category);
   const brokers = useBrokerOptions();
+
+  if (fieldDef.kind === "status") {
+    return (
+      <Select value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="">Select {fieldDef.label.toLowerCase()}</option>
+        {LEAD_STATUSES.map((opt) => (
+          <option key={opt} value={opt}>{opt}</option>
+        ))}
+      </Select>
+    );
+  }
 
   if (fieldDef.kind === "dynamic") {
     return (
