@@ -1367,6 +1367,15 @@ export interface OwnerProperty {
   tenants?: PropertyTenantSummary[];
 }
 
+export type OwnerListingType = "rent" | "sale" | "buy";
+
+/** Property name and listing type shown on the owners table. */
+export interface OwnerPortfolioItem {
+  id: string;
+  name: string;
+  listingTypes: OwnerListingType[];
+}
+
 export interface Owner {
   id: string;
   fullName: string;
@@ -1405,6 +1414,8 @@ export interface Owner {
   createdAt: string;
   updatedAt: string;
   creator?: Pick<User, "id" | "fullName"> | null;
+  /** Present on the owners list. One entry per linked or manual property. */
+  portfolio?: OwnerPortfolioItem[];
   properties?: OwnerProperty[];
   manualProperties?: ManualProperty[];
   // Utility / account details (DEWA, Cooler, Gas, Lock No., …)
@@ -1586,6 +1597,8 @@ export interface OwnerQueryParams {
   country?: string;
   passportNumber?: string;
   emiratesIdNumber?: string;
+  /** Master-only. Exact Owner.createdById. */
+  createdById?: string;
 }
 
 export type OwnerInput = Partial<

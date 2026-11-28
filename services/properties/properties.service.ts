@@ -97,6 +97,39 @@ export interface PropertyQueryParams {
   priceTo?: number;
   sizeFrom?: number;
   sizeTo?: number;
+  emirate?: string;
+  city?: string;
+  area?: string;
+  locality?: string;
+  building?: string;
+  developer?: string;
+  dealStatus?: string;
+  verificationStatus?: string;
+  agent?: string;
+}
+
+/** Distinct values that currently exist on portal listings. */
+export interface PropertyFilterOptions {
+  types: string[];
+  categories: string[];
+  offeringTypes: string[];
+  bedrooms: string[];
+  bathrooms: string[];
+  furnishingTypes: string[];
+  states: string[];
+  completionStatuses: string[];
+  verificationStatuses: string[];
+  emirates: string[];
+  cities: string[];
+  areas: string[];
+  localities: string[];
+  buildings: string[];
+  developers: string[];
+  agents: string[];
+  priceMin: number | null;
+  priceMax: number | null;
+  sizeMin: number | null;
+  sizeMax: number | null;
 }
 
 export const propertiesService = {
@@ -109,6 +142,10 @@ export const propertiesService = {
 
   get(id: string): Promise<PropertyDetail> {
     return getData<PropertyDetail>(`/properties/${id}`);
+  },
+
+  filterOptions(): Promise<PropertyFilterOptions> {
+    return getData<PropertyFilterOptions>("/properties/filter-options");
   },
 
   /**

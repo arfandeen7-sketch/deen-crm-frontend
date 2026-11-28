@@ -37,6 +37,10 @@ import {
   type OwnerFilters,
 } from "@/components/owners/OwnerFiltersBar";
 import { EditCreatedByModal } from "@/components/owners/EditCreatedByModal";
+import {
+  OwnerListingTypes,
+  OwnerPropertyNames,
+} from "@/components/owners/OwnerPortfolioCells";
 import type { Owner, OwnerQueryParams, BulkDeleteImportedPreview } from "@/types";
 
 const Dash: React.FC = () => <span className="text-sm text-slate-400">—</span>;
@@ -54,6 +58,7 @@ function OwnersPageContent() {
   const isMaster = useOwnerTenantFullAccess();
   const { isMaster: canEditCreatedBy } = useAuth();
   const [createdByTarget, setCreatedByTarget] = useState<Owner | null>(null);
+  const [expandedPortfolios, setExpandedPortfolios] = useState<Record<string, boolean>>({});
   const [params, setParams] = useState<OwnerQueryParams>({
     page: 1,
     pageSize: DEFAULT_PAGE_SIZE,
@@ -61,8 +66,12 @@ function OwnersPageContent() {
   });
   const [filters, setFilters] = useState<OwnerFilters>({});
 
-  // Merge filters into params for the query
-  const queryParams: OwnerQueryParams = { ...params, ...filters };
+  // Merge filters into params for the query. Created By is a Master-only filter.
+  const queryParams: OwnerQueryParams = {
+    ...params,
+    ...filters,
+    createdById: canEditCreatedBy ? filters.createdById : undefined,
+  };
   const { data, isLoading, isError, refetch } = useOwnersList(queryParams);
   const { remove } = useOwnerMutations();
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -133,7 +142,7 @@ function OwnersPageContent() {
 
   // ── Columns ────────────────────────────────────────────────────────────────
   // Each important field gets its own column, grouped logically:
-  //   Owner Info → Location → Identity Documents → Portfolio → Audit → Actions
+  //   Owner Info → Property → Location → Identity Documents → Portfolio → Audit → Actions
   const columns: Column<Owner>[] = [
     // ── Owner Information ────────────────────────────────────────────────────
     {
@@ -144,6 +153,28 @@ function OwnersPageContent() {
           <UserAvatar name={o.fullName} size="sm" />
           <span className="font-medium text-slate-900">{o.fullName}</span>
         </div>
+      ),
+    },
+    {
+      key: "propertyName",
+      header: "Property Name",
+      className: "whitespace-normal align-top",
+      render: (o) => (
+        <OwnerPropertyNames
+          items={o.portfolio ?? []}
+          expanded={!!expandedPortfolios[o.id]}
+          onToggle={() =>
+            setExpandedPortfolios((current) => ({ ...current, [o.id]: !current[o.id] }))
+          }
+        />
+      ),
+    },
+    {
+      key: "listingType",
+      header: "Listing Type",
+      className: "whitespace-normal align-top",
+      render: (o) => (
+        <OwnerListingTypes items={o.portfolio ?? []} expanded={!!expandedPortfolios[o.id]} />
       ),
     },
     {
@@ -239,6 +270,7 @@ function OwnersPageContent() {
     {
       key: "properties",
       header: "Properties",
+      className: "align-top",
       render: (o) => {
         const linkedCount = o._count?.properties ?? 0;
         const manualCount = (o._count as any)?.manualProperties ?? 0;
@@ -367,7 +399,12 @@ function OwnersPageContent() {
           placeholder="Search owners by name, mobile, email, country…"
           className="w-full sm:w-80"
         />
-        <OwnerFiltersBar filters={filters} onChange={setFilter} onReset={resetFilters} />
+        <OwnerFiltersBar
+          filters={filters}
+          onChange={setFilter}
+          onReset={resetFilters}
+          showCreatedBy={canEditCreatedBy}
+        />
       </Card>
 
       <DataTable

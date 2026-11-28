@@ -7,11 +7,16 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Pagination } from "@/components/ui/Pagination";
 import { ErrorState, EmptyState } from "@/components/ui/States";
 import { PropertyCard } from "@/components/properties/PropertyCard";
-import { usePropertiesList } from "@/hooks/useProperties";
+import {
+  EMPTY_PROPERTY_FILTERS,
+  PropertyFilters,
+  countActivePropertyFilters,
+  type PropertyFilterValues,
+} from "@/components/properties/PropertyFilters";
+import { usePropertiesList, usePropertyFilterOptions } from "@/hooks/useProperties";
 import { usePropertySubmissionsList } from "@/hooks/usePropertySubmissions";
 import { useAuth } from "@/hooks/useAuth";
 import { AccessGuard } from "@/components/shared/Guards";
-import { Select } from "@/components/ui/Input";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { Button } from "@/components/ui/Button";
 import { DEFAULT_PAGE_SIZE } from "@/constants";
@@ -29,10 +34,9 @@ function PropertiesContent() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [search, setSearch] = useState("");
-  const [offeringType, setOfferingType] = useState("");
-  const [category, setCategory] = useState("");
-  const [furnishingType, setFurnishingType] = useState("");
+  const [filters, setFilters] = useState<PropertyFilterValues>(EMPTY_PROPERTY_FILTERS);
   const [showFilters, setShowFilters] = useState(false);
+  const { data: filterOptions, isLoading: filtersLoading } = usePropertyFilterOptions();
 
   // Pending submissions count for the badge on the "Submissions" button
   const { data: pendingData } = usePropertySubmissionsList(
@@ -45,12 +49,30 @@ function PropertiesContent() {
       page,
       perPage: pageSize,
       ...(search && { search }),
-      ...(offeringType && { offeringType }),
-      ...(category && { category }),
-      ...(furnishingType && { furnishingType }),
+      ...(filters.offeringType && { offeringType: filters.offeringType }),
+      ...(filters.category && { category: filters.category }),
+      ...(filters.type.length && { type: filters.type.join(",") }),
+      ...(filters.bedrooms.length && { bedrooms: filters.bedrooms.join(",") }),
+      ...(filters.bathrooms.length && { bathrooms: filters.bathrooms.join(",") }),
+      ...(filters.furnishingType && { furnishingType: filters.furnishingType }),
+      ...(filters.emirate && { emirate: filters.emirate }),
+      ...(filters.city && { city: filters.city }),
+      ...(filters.area && { area: filters.area }),
+      ...(filters.locality && { locality: filters.locality }),
+      ...(filters.building && { building: filters.building }),
+      ...(filters.developer && { developer: filters.developer }),
+      ...(filters.state && { state: filters.state }),
+      ...(filters.dealStatus && { dealStatus: filters.dealStatus }),
+      ...(filters.completionStatus && { completionStatus: filters.completionStatus }),
+      ...(filters.verificationStatus && { verificationStatus: filters.verificationStatus }),
+      ...(filters.agent && { agent: filters.agent }),
+      ...(filters.priceFrom && { priceFrom: Number(filters.priceFrom) }),
+      ...(filters.priceTo && { priceTo: Number(filters.priceTo) }),
+      ...(filters.sizeFrom && { sizeFrom: Number(filters.sizeFrom) }),
+      ...(filters.sizeTo && { sizeTo: Number(filters.sizeTo) }),
       orderBy: "-createdAt",
     }),
-    [page, pageSize, search, offeringType, category, furnishingType],
+    [page, pageSize, search, filters],
   );
 
   const { data, isLoading, isError, refetch } = usePropertiesList(params);
@@ -60,13 +82,12 @@ function PropertiesContent() {
 
   function resetFilters() {
     setSearch("");
-    setOfferingType("");
-    setCategory("");
-    setFurnishingType("");
+    setFilters(EMPTY_PROPERTY_FILTERS);
     setPage(1);
   }
 
-  const hasActiveFilters = !!(search || offeringType || category || furnishingType);
+  const activeFilterCount = countActivePropertyFilters(filters);
+  const hasActiveFilters = activeFilterCount > 0 || !!search;
 
   return (
     <div>
@@ -116,69 +137,25 @@ function PropertiesContent() {
         >
           <SlidersHorizontal className="h-4 w-4" />
           Filters
+          {activeFilterCount > 0 && (
+            <span className="ml-1 rounded-full bg-black px-1.5 py-0.5 text-[10px] font-bold text-white">
+              {activeFilterCount}
+            </span>
+          )}
         </Button>
       </div>
 
-      {/* Expandable filters */}
       {showFilters && (
-        <div className="mb-6 grid grid-cols-1 gap-3 rounded-xl border border-neutral-200/80 bg-white p-4 shadow-2xs sm:grid-cols-3">
-          <div>
-            <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
-              Offering Type
-            </label>
-            <Select
-              value={offeringType}
-              onChange={(e) => {
-                setOfferingType(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="">All</option>
-              <option value="sale">For Sale</option>
-              <option value="rent">For Rent</option>
-            </Select>
-          </div>
-          <div>
-            <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
-              Category
-            </label>
-            <Select
-              value={category}
-              onChange={(e) => {
-                setCategory(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="">All</option>
-              <option value="residential">Residential</option>
-              <option value="commercial">Commercial</option>
-            </Select>
-          </div>
-          <div>
-            <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
-              Furnishing
-            </label>
-            <Select
-              value={furnishingType}
-              onChange={(e) => {
-                setFurnishingType(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="">All</option>
-              <option value="furnished">Furnished</option>
-              <option value="unfurnished">Unfurnished</option>
-              <option value="semi-furnished">Semi-Furnished</option>
-            </Select>
-          </div>
-          {hasActiveFilters && (
-            <div className="sm:col-span-3">
-              <Button variant="ghost" onClick={resetFilters} className="text-xs">
-                Clear all filters
-              </Button>
-            </div>
-          )}
-        </div>
+        <PropertyFilters
+          filters={filters}
+          options={filterOptions}
+          loading={filtersLoading}
+          onChange={(next) => {
+            setFilters(next);
+            setPage(1);
+          }}
+          onClear={resetFilters}
+        />
       )}
 
       {/* Content */}

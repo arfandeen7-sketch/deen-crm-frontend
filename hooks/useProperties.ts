@@ -13,6 +13,15 @@ export function usePropertiesList(params: PropertyQueryParams) {
   });
 }
 
+export function usePropertyFilterOptions() {
+  return useQuery({
+    queryKey: [KEY, "filter-options"],
+    queryFn: () => propertiesService.filterOptions(),
+    staleTime: 5 * 60 * 1000,
+    retry: 1,
+  });
+}
+
 export function useProperty(id: string | undefined) {
   return useQuery({
     queryKey: [KEY, "detail", id],
