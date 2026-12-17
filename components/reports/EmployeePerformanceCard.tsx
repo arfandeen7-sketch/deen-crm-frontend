@@ -29,6 +29,7 @@ export function EmployeePerformanceCard({
   sendingReminder,
   onViewReport,
   onViewLeads,
+  onViewDailyReport,
 }: {
   item: EmployeePerformance;
   pinned?: boolean;
@@ -37,6 +38,7 @@ export function EmployeePerformanceCard({
   sendingReminder?: boolean;
   onViewReport?: () => void;
   onViewLeads?: () => void;
+  onViewDailyReport?: () => void;
 }) {
   const lowTouch = item.touchRate < 50;
   const highMissed = item.missedFollowUps >= 5;
@@ -148,31 +150,38 @@ export function EmployeePerformanceCard({
         </div>
       </div>
 
-      <div className="flex items-center gap-2 border-t border-slate-100 p-3">
-        <div className="flex-1">
+      <div className="flex items-stretch gap-2 border-t border-slate-100 p-3">
+        <div className="grid flex-1 grid-cols-3 gap-2">
           <Button
             variant="outline"
             size="sm"
-            className="w-full"
+            className="h-auto min-h-8 w-full whitespace-normal px-1 py-1.5 text-center text-[11px] leading-tight"
             onClick={onViewLeads}
             disabled={!onViewLeads}
           >
             View All Leads
           </Button>
-        </div>
-        <div className="flex-1">
           <Button
             variant="outline"
             size="sm"
-            className="w-full"
+            className="h-auto min-h-8 w-full whitespace-normal px-1 py-1.5 text-center text-[11px] leading-tight"
             onClick={onViewReport}
             disabled={!onViewReport}
           >
             Full Report
           </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-auto min-h-8 w-full whitespace-normal px-1 py-1.5 text-center text-[11px] leading-tight"
+            onClick={onViewDailyReport}
+            disabled={!onViewDailyReport}
+          >
+            Daily Report
+          </Button>
         </div>
         {highMissed && onSendReminder && (
-          <Button size="sm" variant="ghost" loading={sendingReminder} onClick={onSendReminder} title="Send reminder">
+          <Button size="sm" variant="ghost" loading={sendingReminder} onClick={onSendReminder} title="Send reminder" className="shrink-0 px-2">
             <Bell className="h-4 w-4" />
           </Button>
         )}

@@ -248,6 +248,21 @@ export function useDailyEmployeePerformanceList(range?: { dateFrom?: string; dat
   };
 }
 
+export function useEmployeeDailyReport(
+  userId: string | undefined,
+  range: { dateFrom: string; dateTo: string },
+  open: boolean,
+) {
+  const hasPermission = useQueryEnabled(QUERY_REQUIREMENTS["lead-reports:user-performance"]);
+  const enabled = open && !!userId && !!range.dateFrom && !!range.dateTo && hasPermission;
+  return useQuery({
+    queryKey: [KEY, "employee-daily", userId, range.dateFrom, range.dateTo],
+    queryFn: () => reportsService.employeeDailyReport(userId!, range),
+    enabled,
+    retry: retrySkipAuth,
+  });
+}
+
 export function useEmployeeReport(userId: string | undefined, params: LeadReportParams) {
   const hasPermission = useQueryEnabled(QUERY_REQUIREMENTS["lead-reports:employee-activity"]);
   const enabled = !!userId && hasPermission;

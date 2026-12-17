@@ -27,25 +27,28 @@ import { downloadBlob, displayValue } from "@/lib/utils";
 import { autoMatchColumns, dedupeMapping } from "@/lib/import-mapping";
 import { isCustomMappingKey, toCustomMappingKey } from "@/lib/custom-fields";
 import { AccessGuard } from "@/components/shared/Guards";
+import { ImportReviewStep } from "@/components/leads/ImportReviewStep";
 import type {
   ImportMapping,
   ImportParseResult,
   ImportResult,
   ImportSystemField,
+  LeadImportReview,
 } from "@/types";
 
-type Step = "upload" | "map" | "result";
+type Step = "upload" | "map" | "review" | "result";
 
 function mappableFields(parseResult: ImportParseResult): ImportSystemField[] {
   return [...parseResult.systemFields, ...(parseResult.customFields ?? [])];
 }
 
 export default function ImportLeadsPage() {
-  const { importLeads, parseImport } = useLeadMutations();
+  const { importLeads, parseImport, reviewImport } = useLeadMutations();
   const [step, setStep] = useState<Step>("upload");
   const [file, setFile] = useState<File | null>(null);
   const [parseResult, setParseResult] = useState<ImportParseResult | null>(null);
   const [mapping, setMapping] = useState<ImportMapping>({});
+  const [review, setReview] = useState<LeadImportReview | null>(null);
   const [result, setResult] = useState<ImportResult | null>(null);
   const [downloading, setDownloading] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -55,6 +58,7 @@ export default function ImportLeadsPage() {
     setFile(f);
     setParseResult(null);
     setMapping({});
+    setReview(null);
     setResult(null);
   }
 
@@ -71,14 +75,10 @@ export default function ImportLeadsPage() {
     }
   }
 
-  // Step 2 -> 3: send the file + the user's mapping to the import endpoint.
-  async function handleImport() {
-    if (!file || !parseResult) return;
-    // Collapse any accidental duplicate system-key assignments so the UI
-    // selection (first match) is what the backend receives.
+  function cleanMappedFields(): ImportMapping | null {
+    if (!parseResult) return null;
     const cleanMapping = dedupeMapping(mapping);
     setMapping(cleanMapping);
-    // Validate required system fields are mapped.
     const missingRequired = parseResult.systemFields
       .filter((f) => f.required)
       .filter((f) => !Object.values(cleanMapping).includes(f.key));
@@ -86,13 +86,44 @@ export default function ImportLeadsPage() {
       toast.error(
         `Please map required fields: ${missingRequired.map((f) => f.label).join(", ")}`,
       );
+      return null;
+    }
+    return cleanMapping;
+  }
+
+  // Step 2 -> 3: classify every row so the user can choose what to import.
+  async function handleReview() {
+    if (!file || !parseResult) return;
+    const cleanMapping = cleanMappedFields();
+    if (!cleanMapping) return;
+    try {
+      const reviewed = await reviewImport.mutateAsync({ file, mapping: cleanMapping });
+      setReview(reviewed);
+      setStep("review");
+    } catch (e) {
+      toast.error(getErrorMessage(e));
+    }
+  }
+
+  // Step 3 -> 4: import only the rows the user selected.
+  async function handleConfirmImport(rowIndexes: number[], assigneeIds: string[]) {
+    if (!file || !parseResult) return;
+    if (rowIndexes.length === 0) {
+      toast.error("Select at least one remaining row to import");
       return;
     }
+    const cleanMapping = dedupeMapping(mapping);
     try {
-      const res = await importLeads.mutateAsync({ file, mapping: cleanMapping });
+      const res = await importLeads.mutateAsync({
+        file,
+        mapping: cleanMapping,
+        rowIndexes,
+        assigneeIds,
+      });
       setResult(res);
       setStep("result");
-      toast.success(`Imported ${res.imported} lead(s)`);
+      if (res.imported > 0) toast.success(`Imported ${res.imported} lead(s)`);
+      else toast.error("No rows were imported");
     } catch (e) {
       toast.error(getErrorMessage(e));
     }
@@ -150,7 +181,7 @@ export default function ImportLeadsPage() {
         </Link>
         <PageHeader
           title="Import Leads"
-          subtitle="Bulk upload leads from a CSV or Excel file. Any cell values are accepted — empty cells become N/A, and new dropdown values are added automatically."
+          subtitle="Upload a CSV or Excel file, map the columns, then choose which rows to import. Existing mobiles are flagged even when the country code or formatting differs."
           actions={
             <Button variant="outline" onClick={handleTemplate} loading={downloading}>
               <Download className="h-4 w-4" /> Download Template
@@ -177,8 +208,19 @@ export default function ImportLeadsPage() {
             onMappingChange={setMapping}
             onCustomFieldAdded={handleCustomFieldAdded}
             onBack={() => setStep("upload")}
-            onImport={handleImport}
+            onReview={handleReview}
+            reviewing={reviewImport.isPending}
+          />
+        )}
+
+        {step === "review" && review && (
+          <ImportReviewStep
+            review={review}
             importing={importLeads.isPending}
+            onBack={() => setStep("map")}
+            onImport={(rowIndexes, assigneeIds) =>
+              void handleConfirmImport(rowIndexes, assigneeIds)
+            }
           />
         )}
 
@@ -196,6 +238,7 @@ function Stepper({ step }: { step: Step }) {
   const steps: { key: Step; label: string }[] = [
     { key: "upload", label: "Upload" },
     { key: "map", label: "Map Columns" },
+    { key: "review", label: "Review" },
     { key: "result", label: "Result" },
   ];
   const activeIdx = steps.findIndex((s) => s.key === step);
@@ -314,16 +357,16 @@ function MapStep({
   onMappingChange,
   onCustomFieldAdded,
   onBack,
-  onImport,
-  importing,
+  onReview,
+  reviewing,
 }: {
   parseResult: ImportParseResult;
   mapping: ImportMapping;
   onMappingChange: (m: ImportMapping) => void;
   onCustomFieldAdded: (field: ImportSystemField, csvHeader?: string) => void;
   onBack: () => void;
-  onImport: () => void;
-  importing: boolean;
+  onReview: () => void;
+  reviewing: boolean;
 }) {
   const { headers, previewRows } = parseResult;
   const fields = mappableFields(parseResult);
@@ -394,7 +437,7 @@ function MapStep({
       <Card>
         <CardHeader
           title="Map Columns"
-          subtitle="Match each system field to a column from your file. Required fields (*) must be mapped — cells may be empty (saved as N/A). New source, status, and similar values are created automatically."
+          subtitle="Match each system field to a column from your file. Required fields (*) must be mapped — cells may be empty (saved as N/A). Next you'll choose which rows to import."
         />
         <CardBody className="space-y-4">
           <div className="overflow-x-auto">
@@ -474,7 +517,7 @@ function MapStep({
             type="button"
             variant="outline"
             onClick={() => openAddField()}
-            disabled={importing || createField.isPending}
+            disabled={reviewing || createField.isPending}
           >
             <Plus className="h-4 w-4" /> Add new field
           </Button>
@@ -490,11 +533,11 @@ function MapStep({
           />
 
           <div className="flex justify-between gap-2">
-            <Button variant="outline" onClick={onBack} disabled={importing}>
+            <Button variant="outline" onClick={onBack} disabled={reviewing}>
               <ArrowLeft className="h-4 w-4" /> Back
             </Button>
-            <Button onClick={onImport} loading={importing}>
-              <UploadCloud className="h-4 w-4" /> Save &amp; Import
+            <Button type="button" onClick={onReview} loading={reviewing}>
+              <ArrowRight className="h-4 w-4" /> Review rows
             </Button>
           </div>
         </CardBody>
@@ -726,7 +769,7 @@ function ResultStep({
           </div>
         ) : (
           <p className="flex items-center gap-2 text-sm text-emerald-700">
-            <CheckCircle2 className="h-4 w-4" /> All rows imported successfully.
+            <CheckCircle2 className="h-4 w-4" /> Selected rows imported successfully.
           </p>
         )}
 

@@ -12,6 +12,7 @@ import type {
   LeadPriorityReportItem,
   LeadGeoReportItem,
   LeadReportSummary,
+  EmployeeDailyReport,
 } from "@/types";
 
 type ReportQueryParams = Omit<LeadReportParams, "period"> & {
@@ -151,6 +152,12 @@ export const reportsService = {
       ownersFromConvert: row.ownersFromConvert ?? 0,
       ownersConvertedOutsideRange: row.ownersConvertedOutsideRange ?? 0,
     }));
+  },
+
+  employeeDailyReport(userId: string, params: { dateFrom: string; dateTo: string }): Promise<EmployeeDailyReport> {
+    return getData<EmployeeDailyReport>(
+      `/leads/report/employee/${userId}/daily${buildQuery(params)}`,
+    );
   },
 
   async employeeReport(params: LeadReportParams & { userId: string }): Promise<UserPerformanceItem | null> {

@@ -32,6 +32,7 @@ import { AccessGuard } from "@/components/shared/Guards";
 import { KpiCard } from "@/components/reports/KpiCard";
 import { EmployeePerformanceCard } from "@/components/reports/EmployeePerformanceCard";
 import { EmployeeHistoricalReportModal } from "@/components/reports/EmployeeHistoricalReportModal";
+import { EmployeeDailyReportModal } from "@/components/reports/EmployeeDailyReportModal";
 import { EmployeeLeadsModal } from "@/components/reports/EmployeeLeadsModal";
 import { Leaderboard } from "@/components/reports/Leaderboard";
 import { EmployeeFilterBar, type EmployeeSortKey } from "@/components/reports/EmployeeFilterBar";
@@ -92,6 +93,7 @@ export default function LeadReportsPage() {
   const [empSort, setEmpSort] = useState<EmployeeSortKey>("performanceScore");
   const [pinned, setPinned] = useState<string[]>([]);
   const [reportEmployee, setReportEmployee] = useState<EmployeePerformance | null>(null);
+  const [dailyEmployee, setDailyEmployee] = useState<EmployeePerformance | null>(null);
   const [leadsModalEmployee, setLeadsModalEmployee] = useState<{ userId: string; fullName: string } | null>(null);
 
   useEffect(() => {
@@ -536,6 +538,7 @@ export default function LeadReportsPage() {
                 sendingReminder={sendReminder.isPending}
                 onViewReport={() => setReportEmployee(e)}
                 onViewLeads={() => setLeadsModalEmployee({ userId: e.userId, fullName: e.fullName })}
+                onViewDailyReport={() => setDailyEmployee(e)}
               />
             ))}
           </div>
@@ -554,6 +557,13 @@ export default function LeadReportsPage() {
         open={Boolean(reportEmployee)}
         onClose={() => setReportEmployee(null)}
         employee={reportEmployee ?? undefined}
+        dateFrom={employeeRange.dateFrom}
+        dateTo={employeeRange.dateTo}
+      />
+      <EmployeeDailyReportModal
+        open={Boolean(dailyEmployee)}
+        onClose={() => setDailyEmployee(null)}
+        employee={dailyEmployee ?? undefined}
         dateFrom={employeeRange.dateFrom}
         dateTo={employeeRange.dateTo}
       />

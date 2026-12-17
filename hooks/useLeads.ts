@@ -181,13 +181,27 @@ export function useLeadMutations() {
   });
 
   const importLeads = useMutation({
-    mutationFn: ({ file, mapping }: { file: File; mapping?: ImportMapping }) =>
-      leadsService.import(file, mapping),
+    mutationFn: ({
+      file,
+      mapping,
+      rowIndexes,
+      assigneeIds,
+    }: {
+      file: File;
+      mapping?: ImportMapping;
+      rowIndexes?: number[];
+      assigneeIds?: string[];
+    }) => leadsService.import(file, mapping, rowIndexes, assigneeIds),
     onSuccess: invalidate,
   });
 
   const parseImport = useMutation({
     mutationFn: (file: File) => leadsService.parseImport(file),
+  });
+
+  const reviewImport = useMutation({
+    mutationFn: ({ file, mapping }: { file: File; mapping: ImportMapping }) =>
+      leadsService.reviewImport(file, mapping),
   });
 
   const convertToOwner = useMutation({
@@ -200,5 +214,5 @@ export function useLeadMutations() {
     },
   });
 
-  return { create, update, remove, bulkAssign, bulkStatus, bulkDelete, bulkUpdate, importLeads, parseImport, convertToOwner };
+  return { create, update, remove, bulkAssign, bulkStatus, bulkDelete, bulkUpdate, importLeads, parseImport, reviewImport, convertToOwner };
 }

@@ -1323,6 +1323,47 @@ export interface ImportResult {
   errors: { row: number; reason: string }[];
 }
 
+export type LeadImportRowStatus =
+  | "remaining"
+  | "already_existing"
+  | "previously_imported"
+  | "duplicate"
+  | "invalid";
+
+export interface LeadImportExistingLead {
+  id: string;
+  leadName: string;
+  mobileNumber: string;
+}
+
+export interface LeadImportReviewRow {
+  index: number;
+  rowNumber: number;
+  leadName: string;
+  phone: string;
+  email: string;
+  source: string;
+  status: LeadImportRowStatus;
+  reason: string;
+  duplicateOfRow: number | null;
+  existingLead: LeadImportExistingLead | null;
+}
+
+export interface LeadImportReview {
+  fileHash: string;
+  fileName: string;
+  repeatFile: boolean;
+  summary: {
+    total: number;
+    remaining: number;
+    alreadyExisting: number;
+    previouslyImported: number;
+    duplicate: number;
+    invalid: number;
+  };
+  rows: LeadImportReviewRow[];
+}
+
 // ── Owners ───────────────────────────────────────────────────────────────────
 
 export type OwnerPropertyListingStatus =
@@ -2001,6 +2042,110 @@ export interface LeadActivity {
   metadata: Record<string, unknown>;
   createdAt: string;
   actor?: Pick<User, "id" | "fullName"> | null;
+}
+
+export interface DailyReportList<T> {
+  total: number;
+  truncated: boolean;
+  rows: T[];
+}
+
+export interface EmployeeDailyReport {
+  employee: {
+    id: string;
+    fullName: string;
+    role: string;
+    department: string | null;
+    designation: string | null;
+  };
+  range: { dateFrom: string; dateTo: string };
+  summary: {
+    totalLeadsWorkedOn: number;
+    leadsUpdated: number;
+    followUpsCreated: number;
+    followUpsCompleted: number;
+    missedFollowUps: number;
+    newOwnersCreated: number;
+    leadsConvertedToOwners: number;
+  };
+  leads: {
+    contacted: number;
+    followedUp: number;
+    updated: number;
+    untouched: number;
+    worked: DailyReportList<{
+      leadId: string;
+      leadName: string;
+      mobileNumber: string;
+      createdAt: string;
+      currentStatus: string;
+      firstWorkedAt: string;
+      lastWorkedAt: string;
+      previousStatus: string | null;
+      updatedStatus: string | null;
+      statusChanges: { id: string; at: string; previousStatus: string | null; newStatus: string }[];
+      actions: string[];
+    }>;
+    untouchedLeads: DailyReportList<{
+      leadId: string;
+      leadName: string;
+      mobileNumber: string;
+      createdAt: string;
+      leadStatus: string;
+      assignedAt: string | null;
+      followUpDate: string | null;
+    }>;
+  };
+  followUps: {
+    created: DailyReportList<EmployeeDailyFollowUp>;
+    completed: DailyReportList<EmployeeDailyFollowUp>;
+    missed: DailyReportList<EmployeeDailyFollowUp>;
+    upcoming: DailyReportList<EmployeeDailyFollowUp>;
+    rescheduled: DailyReportList<EmployeeDailyFollowUp>;
+  };
+  owners: {
+    created: DailyReportList<{
+      id: string;
+      fullName: string;
+      mobileNumber: string;
+      email: string | null;
+      createdAt: string;
+    }>;
+    converted: DailyReportList<{
+      id: string;
+      at: string;
+      leadId: string;
+      leadName: string;
+      mobileNumber: string;
+      ownerId: string | null;
+      ownerName: string | null;
+      ownerMobile: string | null;
+    }>;
+  };
+  timeline: DailyReportList<{
+    id: string;
+    at: string;
+    kind: string;
+    title: string;
+    detail: string | null;
+    dueAt: string | null;
+    previousValue: string | null;
+    newValue: string | null;
+    lead: { id: string; name: string; mobileNumber: string } | null;
+    owner: { id: string; name: string; mobileNumber: string | null } | null;
+  }>;
+}
+
+export interface EmployeeDailyFollowUp {
+  id: string;
+  leadId: string;
+  leadName: string;
+  mobileNumber: string;
+  kind: "created" | "completed" | "missed" | "upcoming" | "rescheduled";
+  at: string;
+  dueAt: string | null;
+  note: string | null;
+  previousDueAt: string | null;
 }
 
 // ── Assignment History ───────────────────────────────────────────────────────

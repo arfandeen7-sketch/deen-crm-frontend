@@ -10,6 +10,7 @@ import type {
   ImportMapping,
   ImportParseResult,
   ImportResult,
+  LeadImportReview,
   Lead,
   LeadQueryParams,
   Paginated,
@@ -74,10 +75,19 @@ export const leadsService = {
     });
   },
 
-  async import(file: File, mapping?: ImportMapping): Promise<ImportResult> {
+  async import(
+    file: File,
+    mapping?: ImportMapping,
+    rowIndexes?: number[],
+    assigneeIds?: string[],
+  ): Promise<ImportResult> {
     const form = new FormData();
     form.append("file", file);
     if (mapping) form.append("mapping", JSON.stringify(mapping));
+    if (rowIndexes) form.append("rowIndexes", JSON.stringify(rowIndexes));
+    if (assigneeIds && assigneeIds.length > 0) {
+      form.append("assigneeIds", JSON.stringify(assigneeIds));
+    }
     // Let the browser set multipart Content-Type with the correct boundary.
     const res = await api.post<{ data: ImportResult } | ImportResult>(
       "/leads/import",
@@ -86,6 +96,18 @@ export const leadsService = {
     // Backend returns the structured report; support both envelope styles.
     const body = res.data as { data?: ImportResult } & Partial<ImportResult>;
     return (body.data ?? body) as ImportResult;
+  },
+
+  /** Classify every row before the user confirms which ones to import. */
+  async reviewImport(file: File, mapping: ImportMapping): Promise<LeadImportReview> {
+    const form = new FormData();
+    form.append("file", file);
+    form.append("mapping", JSON.stringify(mapping));
+    const res = await api.post<{ data: LeadImportReview }>(
+      "/leads/import/review",
+      form,
+    );
+    return res.data.data;
   },
 
   /** Step 1 of the mapping wizard: parse the file and return headers + preview. */
